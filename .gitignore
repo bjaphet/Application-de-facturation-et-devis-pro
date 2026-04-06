@@ -1,5 +1,9 @@
-/venv
-.db.sqlite3
-.media
-.migrations
-css,media}
+.requirements.txt
+db.sqlite3
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+venv/
+env/
