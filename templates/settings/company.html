@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Paramètres{% endblock %}
+{% block page_title %}Paramètres entreprise{% endblock %}
+{% block page_subtitle %}Informations affichées sur vos factures et devis{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+  <form method="post" enctype="multipart/form-data" class="space-y-6">
+    {% csrf_token %}
+
+    {# ── Identité ────────────────────────────────────────────────────── #}
+    <div class="glass-card p-6">
+      <h3 class="text-sm font-bold text-slate-200 mb-5 flex items-center gap-2">
+        <span class="w-6 h-6 rounded-md bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-xs font-bold">1</span>
+        Identité de l'entreprise
+      </h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+        <div class="sm:col-span-2">
+          <label class="label-text block mb-1">Nom de l'entreprise *</label>
+          {{ form.name }}
+          {% if form.name.errors %}<p class="text-red-400 text-xs mt-1">{{ form.name.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="label-text block mb-2">Logo</label>
+          {% if company.logo %}
+          <div class="flex items-center gap-4 mb-3">
+            <img src="{{ company.logo.url }}" alt="Logo" class="h-16 w-auto rounded-lg border border-indigo-500/20 bg-white p-1" />
+            <span class="text-xs text-slate-500">Logo actuel</span>
+          </div>
+          {% endif %}
+          {{ form.logo }}
+          <p class="text-xs text-slate-600 mt-1">PNG ou JPG recommandé, fond transparent préférable.</p>
+        </div>
+
+        <div>
+          <label class="label-text block mb-1">Email</label>
+          {{ form.email }}
+        </div>
+        <div>
+          <label class="label-text block mb-1">Téléphone</label>
+          {{ form.phone }}
+        </div>
+        <div>
+          <label class="label-text block mb-1">Site web</label>
+          {{ form.website }}
+        </div>
+        <div>
+          <label class="label-text block mb-1">SIRET</label>
+          {{ form.siret }}
+        </div>
+        <div>
+          <label class="label-text block mb-1">N° TVA intracommunautaire</label>
+          {{ form.vat_number }}
+        </div>
+      </div>
+    </div>
+
+    {# ── Adresse ─────────────────────────────────────────────────────── #}
+    <div class="glass-card p-6">
+      <h3 class="text-sm font-bold text-slate-200 mb-5 flex items-center gap-2">
+        <span class="w-6 h-6 rounded-md bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-xs font-bold">2</span>
+        Adresse
+      </h3>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="sm:col-span-3">
+          <label class="label-text block mb-1">Adresse</label>
+          {{ form.address }}
+        </div>
+        <div>
+          <label class="label-text block mb-1">Code postal</label>
+          {{ form.postal_code }}
+        </div>
+        <div>
+          <label class="label-text block mb-1">Ville</label>
+          {{ form.city }}
+        </div>
+        <div>
+          <label class="label-text block mb-1">Pays</label>
+          {{ form.country }}
+        </div>
+      </div>
+    </div>
+
+    {# ── Facturation ─────────────────────────────────────────────────── #}
+    <div class="glass-card p-6">
+      <h3 class="text-sm font-bold text-slate-200 mb-5 flex items-center gap-2">
+        <span class="w-6 h-6 rounded-md bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-xs font-bold">3</span>
+        Numérotation & conditions
+      </h3>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label class="label-text block mb-1">Préfixe factures</label>
+          {{ form.invoice_prefix }}
+          <p class="text-xs text-slate-600 mt-1">Ex: <span class="font-mono text-indigo-400">FAC</span> → FAC-2025-0001</p>
+        </div>
+        <div>
+          <label class="label-text block mb-1">Préfixe devis</label>
+          {{ form.quote_prefix }}
+        </div>
+        <div>
+          <label class="label-text block mb-1">Délai de paiement (jours)</label>
+          {{ form.payment_terms }}
+        </div>
+        <div class="sm:col-span-3">
+          <label class="label-text block mb-1">Pied de page facture</label>
+          {{ form.invoice_footer }}
+          <p class="text-xs text-slate-600 mt-1">Mentions légales, conditions de paiement, pénalités de retard…</p>
+        </div>
+      </div>
+    </div>
+
+    {# ── Banque ──────────────────────────────────────────────────────── #}
+    <div class="glass-card p-6">
+      <h3 class="text-sm font-bold text-slate-200 mb-5 flex items-center gap-2">
+        <span class="w-6 h-6 rounded-md bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-xs font-bold">4</span>
+        Coordonnées bancaires
+        <span class="badge badge-xs badge-neutral ml-2">Affiché sur les factures</span>
+      </h3>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label class="label-text block mb-1">Banque</label>
+          {{ form.bank_name }}
+        </div>
+        <div class="sm:col-span-2">
+          <label class="label-text block mb-1">IBAN</label>
+          {{ form.bank_iban }}
+        </div>
+        <div>
+          <label class="label-text block mb-1">BIC / SWIFT</label>
+          {{ form.bank_bic }}
+        </div>
+      </div>
+      <div class="mt-4 p-3 rounded-lg bg-amber-500/8 border border-amber-500/15">
+        <p class="text-xs text-amber-400 flex items-center gap-2">
+          <svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          Ces informations sont affichées sur vos factures. Elles ne sont jamais transmises à des tiers.
+        </p>
+      </div>
+    </div>
+
+    {# Save button #}
+    <div class="flex items-center justify-between">
+      <p class="text-xs text-slate-600">* Champs obligatoires</p>
+      <button type="submit" class="btn btn-primary gap-2 shadow-lg shadow-indigo-500/20">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg>
+        Enregistrer les paramètres
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

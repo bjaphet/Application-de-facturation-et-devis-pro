@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load core_tags %}
+
+{% block title %}Factures{% endblock %}
+{% block page_title %}Factures{% endblock %}
+{% block page_subtitle %}{{ invoices|length }} facture{{ invoices|length|pluralize }} • Total : {{ total_filtered|currency }}{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'invoice_create' %}" class="btn btn-primary btn-sm gap-2 shadow-lg shadow-indigo-500/20">
+  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 4v16m8-8H4"/></svg>
+  Nouvelle facture
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="glass-card overflow-hidden">
+
+  {# ── Filters bar ──────────────────────────────────────────────────── #}
+  <div class="px-6 py-4 border-b border-indigo-500/10 flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+
+    {# Live search — HTMX #}
+    <div class="relative flex-1 max-w-sm">
+      <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+      </svg>
+      <input type="text" name="q" value="{{ search }}" placeholder="Rechercher…"
+             class="input input-bordered input-sm w-full pl-9"
+             hx-get="{% url 'invoice_list' %}"
+             hx-target="#invoice-table-container"
+             hx-trigger="keyup changed delay:300ms"
+             hx-include="[name='status']"
+             hx-push-url="false" />
+    </div>
+
+    {# Status filter tabs #}
+    <div class="flex items-center gap-1 flex-wrap">
+      <a href="{% url 'invoice_list' %}"
+         class="btn btn-xs {% if not status_filter %}btn-primary{% else %}btn-ghost text-slate-500{% endif %}">
+        Toutes
+      </a>
+      {% for code, label in status_choices %}
+      <a href="{% url 'invoice_list' %}?status={{ code }}"
+         class="btn btn-xs {% if status_filter == code %}btn-primary{% else %}btn-ghost text-slate-500{% endif %}">
+        {{ label }}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# ── Table — swapped by HTMX ──────────────────────────────────────── #}
+  <div id="invoice-table-container">
+    {% include "partials/invoice_table.html" %}
+  </div>
+</div>
+{% endblock %}

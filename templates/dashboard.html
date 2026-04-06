@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% load core_tags %}
+
+{% block title %}Tableau de bord{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+{% block page_subtitle %}Vue d'ensemble de votre activité — mis à jour automatiquement{% endblock %}
+
+{% block content %}
+
+{# ── KPI Cards — auto-refresh every 30s via HTMX ─────────────────────── #}
+<div id="stats-container"
+     hx-get="{% url 'dashboard_stats' %}"
+     hx-trigger="every 30s"
+     hx-target="#stats-container"
+     hx-swap="outerHTML">
+  {% include "partials/stats_cards.html" %}
+</div>
+
+{# ── Charts Row ──────────────────────────────────────────────────────── #}
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-6 mt-6">
+
+  {# Revenue 6-month bar chart #}
+  <div class="glass-card p-6 xl:col-span-2">
+    <div class="flex items-center justify-between mb-5">
+      <div>
+        <h3 class="text-base font-bold text-slate-100">Chiffre d'affaires</h3>
+        <p class="text-xs text-slate-500 mt-0.5">6 derniers mois (TTC)</p>
+      </div>
+      <div class="badge badge-outline badge-sm text-indigo-400 border-indigo-400/30">Encaissé</div>
+    </div>
+    <canvas id="revenueChart" height="200"></canvas>
+  </div>
+
+  {# Donut status chart #}
+  <div class="glass-card p-6">
+    <div class="mb-5">
+      <h3 class="text-base font-bold text-slate-100">Répartition factures</h3>
+      <p class="text-xs text-slate-500 mt-0.5">Par statut</p>
+    </div>
+    <canvas id="statusChart" height="200"></canvas>
+    <div class="mt-4 space-y-2" id="status-legend"></div>
+  </div>
+</div>
+
+{# ── Bottom Row ─────────────────────────────────────────────────────── #}
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mt-6">
+
+  {# Recent invoices #}
+  <div class="glass-card overflow-hidden">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-indigo-500/10">
+      <h3 class="text-sm font-bold text-slate-100">Dernières factures</h3>
+      <a href="{% url 'invoice_list' %}" class="text-xs text-indigo-400 hover:text-indigo-300">Tout voir →</a>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="facturo-table">
+        <thead>
+          <tr>
+            <th>Numéro</th>
+            <th>Client</th>
+            <th>Montant</th>
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for inv in recent_invoices %}
+          <tr class="cursor-pointer" onclick="window.location='{% url 'invoice_detail' inv.pk %}'">
+            <td class="font-mono text-indigo-400 text-xs font-semibold">{{ inv.number }}</td>
+            <td class="text-slate-300">{{ inv.client.name }}</td>
+            <td class="font-semibold text-slate-100">{{ inv.total_ttc|currency }}</td>
+            <td>{% include "partials/invoice_status_badge.html" with invoice=inv %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-center text-slate-600 py-8">Aucune facture</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {# Overdue + Pending quotes #}
+  <div class="space-y-6">
+    {# Overdue invoices #}
+    <div class="glass-card overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-red-500/10">
+        <div class="flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
+          <h3 class="text-sm font-bold text-slate-100">Factures en retard</h3>
+        </div>
+        <span class="badge badge-error badge-sm">{{ overdue_count }}</span>
+      </div>
+      {% if overdue_invoices %}
+      <div class="overflow-x-auto">
+        <table class="facturo-table">
+          <thead><tr><th>Facture</th><th>Client</th><th>Retard</th><th>Montant</th></tr></thead>
+          <tbody>
+            {% for inv in overdue_invoices %}
+            <tr onclick="window.location='{% url 'invoice_detail' inv.pk %}'" class="cursor-pointer">
+              <td class="font-mono text-xs text-red-400">{{ inv.number }}</td>
+              <td class="text-slate-300 text-xs">{{ inv.client.name }}</td>
+              <td>
+                <span class="text-red-400 font-bold text-xs">{{ inv.days_overdue }}j</span>
+              </td>
+              <td class="font-semibold text-slate-100">{{ inv.total_ttc|currency }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="px-6 py-6 text-center">
+        <div class="text-3xl mb-2">🎉</div>
+        <p class="text-slate-500 text-sm">Aucune facture en retard</p>
+      </div>
+      {% endif %}
+    </div>
+
+    {# Pending quotes #}
+    <div class="glass-card p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-sm font-bold text-slate-100">Devis en attente</h3>
+        <a href="{% url 'quote_list' %}?status=sent" class="text-xs text-indigo-400 hover:text-indigo-300">Voir →</a>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="radial-progress text-indigo-500 text-2xl font-black"
+             style="--value:{{ pending_quotes|default:0 }}0; --size:4rem; --thickness:4px; background:#1e2536;">
+          {{ pending_quotes }}
+        </div>
+        <div>
+          <p class="text-slate-100 font-semibold">{{ pending_quotes }} devis envoyé{{ pending_quotes|pluralize }}</p>
+          <p class="text-slate-500 text-xs mt-0.5">En attente de réponse client</p>
+          <a href="{% url 'quote_create' %}" class="btn btn-xs btn-outline btn-primary mt-2 gap-1">
+            + Nouveau devis
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{# ── Chart.js scripts ─────────────────────────────────────────────── #}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const monthlyData = {{ monthly_data_json|safe }};
+  const statusData  = {{ status_data_json|safe }};
+
+  const chartDefaults = {
+    color: '#94a3b8',
+    font: { family: 'system-ui, sans-serif', size: 12 },
+  };
+
+  // ── Revenue bar chart
+  const revenueCtx = document.getElementById('revenueChart');
+  if (revenueCtx) {
+    new Chart(revenueCtx, {
+      type: 'bar',
+      data: {
+        labels: monthlyData.map(d => d.month),
+        datasets: [{
+          label: 'CA encaissé (€)',
+          data: monthlyData.map(d => d.amount),
+          backgroundColor: (ctx) => {
+            const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 300);
+            g.addColorStop(0, 'rgba(99,102,241,0.8)');
+            g.addColorStop(1, 'rgba(99,102,241,0.1)');
+            return g;
+          },
+          borderColor: '#6366f1',
+          borderWidth: 1.5,
+          borderRadius: 6,
+          borderSkipped: false,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1e2536',
+            borderColor: 'rgba(99,102,241,0.3)',
+            borderWidth: 1,
+            titleColor: '#e2e8f0',
+            bodyColor: '#94a3b8',
+            callbacks: {
+              label: (ctx) => ` ${ctx.parsed.y.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}`,
+            },
+          },
+        },
+        scales: {
+          x: { grid: { color: 'rgba(99,102,241,0.06)' }, ticks: { color: '#64748b' } },
+          y: {
+            grid: { color: 'rgba(99,102,241,0.06)' },
+            ticks: {
+              color: '#64748b',
+              callback: v => v >= 1000 ? (v/1000) + 'k€' : v + '€',
+            },
+          },
+        },
+      },
+    });
+  }
+
+  // ── Status donut chart
+  const statusCtx = document.getElementById('statusChart');
+  if (statusCtx) {
+    const total = statusData.reduce((a, d) => a + d.value, 0);
+
+    new Chart(statusCtx, {
+      type: 'doughnut',
+      data: {
+        labels: statusData.map(d => d.label),
+        datasets: [{
+          data: statusData.map(d => d.value),
+          backgroundColor: statusData.map(d => d.color),
+          borderColor: '#0f1117',
+          borderWidth: 3,
+          hoverBorderWidth: 0,
+        }],
+      },
+      options: {
+        responsive: true,
+        cutout: '72%',
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1e2536',
+            borderColor: 'rgba(99,102,241,0.3)',
+            borderWidth: 1,
+            titleColor: '#e2e8f0',
+            bodyColor: '#94a3b8',
+          },
+        },
+      },
+    });
+
+    // Build custom legend
+    const legend = document.getElementById('status-legend');
+    statusData.forEach(d => {
+      const pct = total > 0 ? Math.round((d.value / total) * 100) : 0;
+      legend.innerHTML += `
+        <div class="flex items-center justify-between text-xs">
+          <div class="flex items-center gap-2">
+            <div class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${d.color}"></div>
+            <span class="text-slate-400">${d.label}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-semibold text-slate-200">${d.value}</span>
+            <span class="text-slate-600">${pct}%</span>
+          </div>
+        </div>`;
+    });
+  }
+});
+</script>
+{% endblock %}

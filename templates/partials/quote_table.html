@@ -1,0 +1,51 @@
+{% load core_tags %}
+<div class="overflow-x-auto">
+  <table class="facturo-table">
+    <thead>
+      <tr>
+        <th>Numéro</th>
+        <th>Client</th>
+        <th>Date</th>
+        <th>Valable jusqu'au</th>
+        <th class="text-right">TTC</th>
+        <th>Statut</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for quote in quotes %}
+      <tr class="group cursor-pointer" onclick="window.location='{% url 'quote_detail' quote.pk %}'">
+        <td><span class="font-mono text-violet-400 text-xs font-bold">{{ quote.number }}</span></td>
+        <td>
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-full bg-violet-500/15 text-violet-400 text-xs font-bold flex items-center justify-center flex-shrink-0">
+              {{ quote.client.name|first|upper }}
+            </div>
+            <span class="text-slate-200 font-medium text-sm">{{ quote.client.name }}</span>
+          </div>
+        </td>
+        <td class="text-slate-400 text-xs">{{ quote.issue_date|date:"d/m/Y" }}</td>
+        <td class="text-xs {% if quote.is_expired %}text-amber-400{% else %}text-slate-400{% endif %}">{{ quote.valid_until|date:"d/m/Y" }}</td>
+        <td class="text-right font-bold text-slate-100 tabular-nums">{{ quote.total_ttc|currency }}</td>
+        <td>{% include "partials/quote_status_badge.html" with quote=quote %}</td>
+        <td class="text-right">
+          <div class="opacity-0 group-hover:opacity-100 transition-opacity">
+            <a href="{% url 'quote_detail' quote.pk %}" onclick="event.stopPropagation()"
+               class="btn btn-ghost btn-xs text-slate-400 hover:text-violet-400">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+            </a>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="7" class="text-center py-16">
+          <div class="text-4xl mb-3">📋</div>
+          <p class="text-slate-500">Aucun devis trouvé</p>
+          <a href="{% url 'quote_create' %}" class="btn btn-secondary btn-sm mt-4 gap-2">+ Créer un devis</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

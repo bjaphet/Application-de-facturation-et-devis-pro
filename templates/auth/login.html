@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="facturo">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Connexion — Facturo</title>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5.0.0/daisyui.css" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    [data-theme="facturo"] {
+      --color-base-100: #0f1117; --color-base-200: #161b27; --color-base-300: #1e2536;
+      --color-base-content: #e2e8f0; --color-primary: #6366f1; --color-primary-content: #ffffff;
+      --color-secondary: #8b5cf6; --color-accent: #06b6d4;
+      --rounded-box: 0.75rem; --rounded-btn: 0.5rem;
+    }
+    body { background: #0f1117; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .bg-grid {
+      position: fixed; inset: 0;
+      background-image: linear-gradient(rgba(99,102,241,0.04) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(99,102,241,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+    .glow {
+      position: fixed; top: -200px; left: 50%; transform: translateX(-50%);
+      width: 600px; height: 400px;
+      background: radial-gradient(ellipse at center, rgba(99,102,241,0.15) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .login-card {
+      background: rgba(22,27,39,0.9);
+      border: 1px solid rgba(99,102,241,0.2);
+      backdrop-filter: blur(20px);
+      border-radius: 1.25rem;
+      padding: 2.5rem;
+      width: 100%; max-width: 420px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.5), 0 0 0 1px rgba(99,102,241,0.05);
+    }
+    .input { background: #1e2536 !important; border-color: rgba(99,102,241,0.2) !important; color: #e2e8f0 !important; }
+    .input:focus { border-color: #6366f1 !important; box-shadow: 0 0 0 2px rgba(99,102,241,0.25) !important; }
+    @keyframes fadeInUp { from { opacity:0; transform:translateY(24px); } to { opacity:1; transform:translateY(0); } }
+    .login-card { animation: fadeInUp 0.4s ease; }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="glow"></div>
+
+  <div class="login-card relative z-10">
+    <!-- Logo -->
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 shadow-xl mb-4">
+        <svg viewBox="0 0 24 24" fill="none" class="w-7 h-7 text-white" stroke="currentColor" stroke-width="2">
+          <path d="M9 12h6M9 16h6M9 8h6M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+        </svg>
+      </div>
+      <h1 class="text-2xl font-black text-white tracking-tight">Facturo</h1>
+      <p class="text-slate-500 text-sm mt-1">Gestion financière intelligente</p>
+    </div>
+
+    {% if form.errors %}
+    <div class="alert alert-error mb-4 text-sm">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+      </svg>
+      Identifiants incorrects. Veuillez réessayer.
+    </div>
+    {% endif %}
+
+    <form method="post" action="{% url 'login' %}" class="space-y-5">
+      {% csrf_token %}
+      <div>
+        <label class="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Nom d'utilisateur</label>
+        <input type="text" name="username" autocomplete="username" required autofocus
+               class="input input-bordered w-full" placeholder="demo" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Mot de passe</label>
+        <input type="password" name="password" autocomplete="current-password" required
+               class="input input-bordered w-full" placeholder="••••••••" />
+      </div>
+      <input type="hidden" name="next" value="{{ next }}" />
+      <button type="submit" class="btn btn-primary w-full mt-2 shadow-lg shadow-indigo-500/30 font-semibold">
+        Se connecter
+      </button>
+    </form>
+
+    <p class="text-center text-xs text-slate-600 mt-6">
+      Démo : <span class="text-indigo-400 font-mono">demo</span> / <span class="text-indigo-400 font-mono">demo1234</span>
+    </p>
+  </div>
+</body>
+</html>

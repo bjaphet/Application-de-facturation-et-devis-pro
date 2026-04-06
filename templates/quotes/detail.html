@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load core_tags %}
+
+{% block title %}{{ quote.number }}{% endblock %}
+{% block page_title %}{{ quote.number }}{% endblock %}
+{% block page_subtitle %}{{ quote.client.name }}{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+  <div class="xl:col-span-2 space-y-6">
+    <div class="glass-card p-6">
+      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-3 mb-2">
+            <span class="text-3xl font-black text-slate-100 tracking-tight font-mono">{{ quote.number }}</span>
+            {% include "partials/quote_status_badge.html" with quote=quote %}
+          </div>
+          <div class="flex flex-wrap gap-4 text-sm text-slate-500 mt-3">
+            <span>Émis le <strong class="text-slate-300">{{ quote.issue_date|date:"d/m/Y" }}</strong></span>
+            <span class="{% if quote.is_expired %}text-amber-400{% endif %}">
+              Valable jusqu'au <strong class="{% if quote.is_expired %}text-amber-300{% else %}text-slate-300{% endif %}">{{ quote.valid_until|date:"d/m/Y" }}</strong>
+            </span>
+          </div>
+        </div>
+
+        {# Update status #}
+        <form hx-post="{% url 'quote_update_status' quote.pk %}"
+              hx-target="this" hx-swap="outerHTML"
+              class="flex items-center gap-2">
+          {% csrf_token %}
+          <select name="status" class="select select-bordered select-sm">
+            {% for code, label in quote.STATUS_CHOICES %}
+            <option value="{{ code }}" {% if quote.status == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-outline btn-xs border-violet-500/30 text-violet-400">OK</button>
+        </form>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-6 pt-6 border-t border-indigo-500/10">
+        <div>
+          <p class="text-xs font-semibold text-slate-600 uppercase tracking-widest mb-2">De</p>
+          <p class="font-semibold text-slate-200">{{ company.name }}</p>
+          {% if company.city %}<p class="text-slate-500 text-sm">{{ company.postal_code }} {{ company.city }}</p>{% endif %}
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-slate-600 uppercase tracking-widest mb-2">À</p>
+          <p class="font-semibold text-slate-200">{{ quote.client.name }}</p>
+          {% if quote.client.city %}<p class="text-slate-500 text-sm">{{ quote.client.postal_code }} {{ quote.client.city }}</p>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    {# Line items HTMX #}
+    <div id="quote-items">
+      {% include "partials/quote_items.html" %}
+    </div>
+
+    {% if quote.notes %}
+    <div class="glass-card p-5">
+      <p class="text-xs font-semibold text-slate-600 uppercase tracking-widest mb-2">Notes</p>
+      <p class="text-slate-400 text-sm">{{ quote.notes }}</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="space-y-6">
+    <div class="glass-card p-5">
+      <h3 class="text-sm font-bold text-slate-200 mb-4">Récapitulatif</h3>
+      <div class="space-y-3">
+        <div class="flex justify-between text-sm">
+          <span class="text-slate-500">Sous-total HT</span>
+          <span class="tabular-nums text-slate-300">{{ quote.subtotal_ht|currency }}</span>
+        </div>
+        {% if quote.discount_amount %}
+        <div class="flex justify-between text-sm">
+          <span class="text-slate-500">Remise ({{ quote.discount_percent }}%)</span>
+          <span class="tabular-nums text-emerald-400">−{{ quote.discount_amount|currency }}</span>
+        </div>
+        {% endif %}
+        <div class="flex justify-between text-sm">
+          <span class="text-slate-500">TVA</span>
+          <span class="tabular-nums text-slate-300">{{ quote.total_tax|currency }}</span>
+        </div>
+        <div class="border-t border-indigo-500/15 pt-3 flex justify-between">
+          <span class="font-bold text-slate-100">Total TTC</span>
+          <span class="font-black text-xl text-violet-400 tabular-nums">{{ quote.total_ttc|currency }}</span>
+        </div>
+      </div>
+    </div>
+
+    {% if quote.status == 'accepted' and not quote.invoice %}
+    <div class="glass-card p-5 border-emerald-500/20">
+      <p class="text-sm font-bold text-emerald-400 mb-2">✓ Devis accepté</p>
+      <p class="text-slate-500 text-xs mb-4">Convertissez ce devis en facture pour commencer la facturation.</p>
+      <form method="post" action="{% url 'quote_to_invoice' quote.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success btn-sm w-full gap-2">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 12h6M9 16h6M9 8h6M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          Convertir en facture
+        </button>
+      </form>
+    </div>
+    {% elif quote.invoice %}
+    <div class="glass-card p-5">
+      <p class="text-xs text-slate-600 mb-2">Facture générée</p>
+      <a href="{% url 'invoice_detail' quote.invoice.pk %}" class="btn btn-outline btn-sm w-full border-indigo-500/30 text-indigo-400">
+        Voir {{ quote.invoice.number }} →
+      </a>
+    </div>
+    {% endif %}
+
+    <div class="glass-card p-4 space-y-2">
+      <p class="text-xs font-semibold text-slate-600 uppercase tracking-widest mb-3">Actions</p>
+      <a href="{% url 'quote_list' %}" class="btn btn-ghost btn-sm w-full justify-start gap-2 text-slate-500">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+        Retour aux devis
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

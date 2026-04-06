@@ -1,0 +1,7 @@
+Django>=5.1,<5.2
+django-htmx>=1.21.0
+python-decouple>=3.8
+whitenoise>=6.8.2
+Pillow>=11.0.0
+xhtml2pdf>=0.2.16
+django-import-export>=4.3.0
